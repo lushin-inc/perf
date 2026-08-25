@@ -125,25 +125,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   letter-spacing:-.02em;color:var(--accent)
 }
 
-.filters{display:flex;flex-direction:column;gap:11px;margin-bottom:18px}
+.filters{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
 .frow{display:grid;grid-template-columns:128px 134px minmax(0,1fr);gap:10px;align-items:start}
 .flabel{
-  padding-top:11px;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  padding-top:10px;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
   color:var(--ink-3)
 }
 .frow>.fset.acts{padding-top:6px;flex-wrap:nowrap}
 .mini{white-space:nowrap}
 @media (max-width:900px){.frow{grid-template-columns:1fr;gap:6px}.flabel,.frow>.fset.acts{padding-top:0}}
 .fset{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.fset:has(.chip.yr){gap:6px}
+.fset:has(.chip.yr){gap:5px}
 .chip{
-  padding:9px 19px;border-radius:999px;background:var(--chip-off);color:var(--chip-off-ink);
+  padding:8px 18px;border-radius:999px;background:var(--chip-off);color:var(--chip-off-ink);
   font-size:14px;font-weight:500;line-height:1.2;transition:background .12s ease,color .12s ease
 }
 .chip:hover{background:var(--line-2)}
 .chip.on{background:var(--accent);color:var(--accent-ink)}
 .chip.yr{
-  min-width:38px;padding:9px 0;text-align:center;
+  min-width:36px;padding:8px 0;text-align:center;
   font-size:13.5px;font-weight:500
 }
 .mini{
@@ -154,7 +154,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- grid ---------- */
 .gridwrap{
-  flex:1;min-height:0;overflow:auto;background:var(--surface);width:fit-content;max-width:100%;
+  flex:0 1 auto;min-height:0;max-height:100%;overflow:auto;background:var(--surface);
+  width:fit-content;max-width:100%;
   border:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:var(--shadow)
 }
 table{border-collapse:separate;border-spacing:0;width:auto;font-variant-numeric:tabular-nums}
@@ -183,6 +184,13 @@ td.pace.up{color:var(--pos);background:var(--pos-bg)}
 td.pace.dn{color:var(--neg);background:var(--neg-bg)}
 tbody tr:hover td.pace.up{background:var(--pos-bg)}
 tbody tr:hover td.pace.dn{background:var(--neg-bg)}
+table.across td.k,table.across th.k{font-weight:500;color:var(--ink-2);min-width:82px}
+table.across td.k.me{color:var(--accent);font-weight:600}
+table.across thead th{font-size:10.5px;letter-spacing:.05em}
+tbody tr td.yc{background:var(--surface-2);font-weight:600}
+thead th.yc{color:var(--ink);border-left:1px solid var(--line-2)}
+tbody tr.statrow td{border-top:1px solid var(--line-2)}
+tbody tr.statrow:first-of-type td{border-top:1px solid var(--line-2)}
 tr.yr td{
   background:var(--surface-2);font-weight:600;color:var(--ink);
   border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)
@@ -255,12 +263,15 @@ function money(v){ return v===null||v===undefined?null:fmt.format(Math.round(v))
 function stateFor(id){
   var s=SEC[id];
   var st=get("f:"+id,null);
-  if(!st) st={people:s.people.slice(), years:null, rows:["months","years"]};
+  if(!st) st={people:s.people.slice(), years:null, rows:["months","years"],
+               cols:["avg","med"], layout:"down"};
   if(st.years!==null&&!Array.isArray(st.years)) st.years=null;
   if(!Array.isArray(st.rows)){                                 /* migrate the old single-choice mode */
     st.rows = st.mode==="months"?["months"] : st.mode==="years"?["years"] : ["months","years"];
     delete st.mode; set("f:"+id,st);
   }
+  if(!Array.isArray(st.cols)) st.cols=["avg","med"];
+  if(st.layout!=="across") st.layout="down";
   st.people=st.people.filter(function(p){return s.people.indexOf(p)>=0;});
   return st;
 }
@@ -314,6 +325,12 @@ function drawSection(id){
       frow("Months / Years", [["months","Months"],["years","Years"]].map(function(o){
         return chip(o[1], st.rows.indexOf(o[0])>=0, 'data-m="'+o[0]+'"');
       }).join(""), null)+
+      frow("Avg / Median", [["avg","Average"],["med","Median"]].map(function(o){
+        return chip(o[1], st.cols.indexOf(o[0])>=0, 'data-c="'+o[0]+'"');
+      }).join(""), null)+
+      frow("Layout", [["down","Top down"],["across","Left to right"]].map(function(o){
+        return chip(o[1], st.layout===o[0], 'data-l="'+o[0]+'"');
+      }).join(""), null)+
     '</div>'+
     '<div class="gridwrap" id="grid"></div>'+
     '<div class="foot"><span>Pace = '+(NAMES[SELF]||SELF)+' minus the median of the associates selected.</span>'+
@@ -333,6 +350,14 @@ function drawSection(id){
     var r=b.dataset.m, i=st.rows.indexOf(r);
     if(i>=0) st.rows.splice(i,1); else st.rows.push(r);
     save(id,st); drawSection(id);
+  };});
+  app.querySelectorAll("[data-c]").forEach(function(b){ b.onclick=function(){
+    var c=b.dataset.c, i=st.cols.indexOf(c);
+    if(i>=0) st.cols.splice(i,1); else st.cols.push(c);
+    save(id,st); drawSection(id);
+  };});
+  app.querySelectorAll("[data-l]").forEach(function(b){ b.onclick=function(){
+    st.layout=b.dataset.l; save(id,st); drawSection(id);
   };});
   app.querySelectorAll("[data-all]").forEach(function(b){ b.onclick=function(){
     var g=b.dataset.all, on=b.dataset.on==="1";
@@ -369,55 +394,95 @@ function drawGrid(s, st, shown){
     return;
   }
   var hasSelf=ppl.indexOf(SELF)>=0;
-  var cols=['<th class="k">Period</th>']
-    .concat(ppl.map(function(p){
-      return '<th'+(p===SELF?' class="me"':'')+' title="'+(NAMES[p]||p)+'">'+p+'</th>';
-    }))
-    .concat(['<th>Avg</th>','<th>Median</th>'])
-    .concat(hasSelf?['<th class="me">Pace</th>']:[]);
 
-  var body=[];
+  /* One period per column of data, computed once and then laid out either way. */
+  var recs=[];
   yrs.forEach(function(y){
     if(st.rows.indexOf("months")>=0){
       for(var m=1;m<=12;m++){
         var vals=ppl.map(function(p){ return monthVal(s.data,p,y,m); });
-        if(!vals.some(function(v){return v!==null&&v!==undefined;})) continue;
-        body.push(line("Y"+y+" M"+m, vals, ppl, hasSelf, false, ""));
+        if(vals.some(has)) recs.push(rec("Y"+y+" M"+m,"m",vals,null,ppl,hasSelf));
       }
     }
     if(st.rows.indexOf("years")>=0){
       var yv=ppl.map(function(p){ return yearVal(s.data,p,y); });
       if(yv.some(function(o){return o.v!==null;}))
-        body.push(line("Year "+y, yv.map(function(o){return o.v;}), ppl, hasSelf,
-                       yv.map(function(o){return o.part;}), "yr"));
+        recs.push(rec("Year "+y,"y",yv.map(function(o){return o.v;}),
+                      yv.map(function(o){return o.part;}),ppl,hasSelf));
     }
   });
+  if(!recs.length){
+    host.innerHTML='<div class="empty-state">No data for that combination.</div>';
+    return;
+  }
 
-  host.innerHTML='<table><thead><tr>'+cols.join("")+'</tr></thead><tbody>'+
-                 (body.join("")||'<tr><td class="k">—</td></tr>')+'</tbody></table>';
+  var stats=[];
+  if(st.cols.indexOf("avg")>=0) stats.push({key:"Avg", pick:function(r){return r.avg;}});
+  if(st.cols.indexOf("med")>=0) stats.push({key:"Median", pick:function(r){return r.med;}});
+  host.innerHTML = st.layout==="across" ? across(recs,ppl,hasSelf,stats)
+                                        : down(recs,ppl,hasSelf,stats);
 }
 
-function line(key, vals, ppl, hasSelf, part, cls){
-  var have=vals.filter(function(v,i){
-    return v!==null&&v!==undefined&&!(part&&part[i]);
-  });
+function has(v){ return v!==null&&v!==undefined; }
+
+function rec(key,type,vals,part,ppl,hasSelf){
+  var have=vals.filter(function(v,i){ return has(v)&&!(part&&part[i]); });
   var med=median(have), av=mean(have);
   var si=ppl.indexOf(SELF);
   var selfV=(hasSelf&&!(part&&part[si]))?vals[si]:null;
-  var pace=(selfV!==null&&selfV!==undefined&&med!==null)?selfV-med:null;
-  var tds=vals.map(function(v,i){
-    var p=part&&part[i];
-    if(v===null||v===undefined) return '<td class="empty">–</td>';
-    return '<td class="'+(ppl[i]===SELF?"me":"")+(p?" part":"")+'">'+money(v)+'</td>';
+  return {key:key, type:type, vals:vals, part:part, avg:av, med:med,
+          pace:(has(selfV)&&med!==null)?selfV-med:null};
+}
+
+function cell(v,cls){
+  return has(v)? '<td'+(cls?' class="'+cls+'"':'')+'>'+money(v)+'</td>'
+               : '<td class="empty'+(cls?" "+cls:"")+'">–</td>';
+}
+function paceCell(v,cls){
+  if(!has(v)) return '<td class="empty'+(cls?" "+cls:"")+'">–</td>';
+  return '<td class="pace '+(v>=0?"up":"dn")+(cls?" "+cls:"")+'">'+(v>0?"+":"")+money(v)+'</td>';
+}
+
+/* periods run down the page */
+function down(recs,ppl,hasSelf,stats){
+  var head=['<th class="k">Period</th>']
+    .concat(ppl.map(function(p){
+      return '<th'+(p===SELF?' class="me"':'')+' title="'+(NAMES[p]||p)+'">'+p+'</th>';
+    }))
+    .concat(stats.map(function(t){ return '<th>'+t.key+'</th>'; }))
+    .concat(hasSelf?['<th class="me">Pace</th>']:[]);
+  var body=recs.map(function(r){
+    var tds=r.vals.map(function(v,i){
+      return cell(v, (ppl[i]===SELF?"me":"")+((r.part&&r.part[i])?" part":""));
+    })
+    .concat(stats.map(function(t){ return cell(t.pick(r),"stat"); }));
+    if(hasSelf) tds.push(paceCell(r.pace));
+    return '<tr'+(r.type==="y"?' class="yr"':'')+'><td class="k">'+r.key+'</td>'+tds.join("")+'</tr>';
   });
-  tds.push('<td class="stat">'+(av===null?"–":money(av))+'</td>');
-  tds.push('<td class="stat">'+(med===null?"–":money(med))+'</td>');
-  if(hasSelf){
-    if(pace===null) tds.push('<td class="empty">–</td>');
-    else tds.push('<td class="pace '+(pace>=0?"up":"dn")+'">'+
-      (pace>0?"+":"")+money(pace)+'</td>');
-  }
-  return '<tr'+(cls?' class="'+cls+'"':'')+'><td class="k">'+key+'</td>'+tds.join("")+'</tr>';
+  return '<table><thead><tr>'+head.join("")+'</tr></thead><tbody>'+body.join("")+'</tbody></table>';
+}
+
+/* periods run left to right; associates and stats become rows */
+function across(recs,ppl,hasSelf,stats){
+  var yc=recs.map(function(r){ return r.type==="y"?" yc":""; });
+  var head=['<th class="k"></th>'].concat(recs.map(function(r,i){
+    return '<th class="'+(yc[i]?"yc":"")+'">'+r.key+'</th>';
+  }));
+  var body=ppl.map(function(p,pi){
+    var tds=recs.map(function(r,i){
+      return cell(r.vals[pi], (p===SELF?"me":"")+((r.part&&r.part[pi])?" part":"")+yc[i]);
+    });
+    return '<tr><td class="k'+(p===SELF?" me":"")+'" title="'+(NAMES[p]||p)+'">'+p+'</td>'+
+           tds.join("")+'</tr>';
+  });
+  stats.forEach(function(t){
+    body.push('<tr class="statrow"><td class="k">'+t.key+'</td>'+
+      recs.map(function(r,i){ return cell(t.pick(r),"stat"+yc[i]); }).join("")+'</tr>');
+  });
+  if(hasSelf) body.push('<tr class="statrow"><td class="k me">Pace</td>'+
+    recs.map(function(r,i){ return paceCell(r.pace, yc[i].trim()); }).join("")+'</tr>');
+  return '<table class="across"><thead><tr>'+head.join("")+'</tr></thead><tbody>'+
+         body.join("")+'</tbody></table>';
 }
 
 /* ---- theme + rail ---- */
